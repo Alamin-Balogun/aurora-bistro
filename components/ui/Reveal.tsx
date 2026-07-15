@@ -1,13 +1,20 @@
 'use client';
 
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 
+// Always renders the same element (motion.div) on server and client — never
+// branch on useReducedMotion() here. It resolves its media query
+// synchronously during render (no window on the server, so SSR always sees
+// `false`), so an early-return to a different element type is a structural
+// hydration mismatch for exactly the reduced-motion visitors it's meant to
+// protect. The `<MotionConfig reducedMotion="user">` wrapper in
+// app/layout.tsx strips the `y` transform for those users while keeping the
+// opacity fade, matching the guidance that fades are safe and translation is
+// the actual vestibular trigger.
 export function Reveal({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
-  const reduce = useReducedMotion();
-  if (reduce) return <>{children}</>;
-
   return (
     <motion.div
+      data-testid="reveal"
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-80px' }}

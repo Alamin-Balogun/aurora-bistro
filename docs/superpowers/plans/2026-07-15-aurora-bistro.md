@@ -19,7 +19,7 @@ Copied verbatim from the spec. Every task's requirements implicitly include this
 - **Fonts:** Playfair Display (headings), Poppins (body), script face (chef signature only). All via `next/font`, self-hosted, no layout shift.
 - **Display heading pattern:** first line `--text-primary`, second line *italic* `--accent-text`. Used on every hero and section heading.
 - **Radius:** cards 12–16px.
-- **Motion:** all animation gated behind `prefers-reduced-motion`.
+- **Motion:** all animation gated behind `prefers-reduced-motion`, via `<MotionConfig reducedMotion="user">` at the root layout. Reduced-motion users get an opacity fade but **no transform**. Components must NOT branch on `useReducedMotion()` to return a different element type — `useReducedMotion()` reads `matchMedia` synchronously during render, so a Fragment-vs-`motion.div` branch is a structural SSR hydration mismatch that remounts the subtree for exactly the users it means to protect. Render the same element on server and client; let `MotionConfig` strip the transform. (Revised after Task 5 review; supersedes the original "return children untouched" wording.)
 - **Canonical data:** `Footer` and `DishCard` read `lib/data/`. They take **no content props**. Adding a content prop to `Footer` is a plan violation.
 - **Canonical hours:** Mon–Thu 11:00 AM–10:00 PM · Fri–Sat 11:00 AM–11:00 PM · Sun 10:00 AM–10:00 PM
 - **Canonical socials:** Facebook, Instagram, Twitter, Pinterest (not TikTok)

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Playfair_Display, Poppins } from 'next/font/google';
 import { ThemeScript } from '@/components/layout/ThemeScript';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
+import { MotionProvider } from '@/components/layout/MotionProvider';
 import './globals.css';
 
 const playfair = Playfair_Display({
@@ -31,10 +32,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeScript />
       </head>
       <body className="bg-bg text-primary font-[family-name:var(--font-poppins)] antialiased">
-        <div className="flex justify-end p-4">
-          <ThemeToggle />
-        </div>
-        {children}
+        <MotionProvider>
+          <div className="flex justify-end p-4">
+            <ThemeToggle />
+          </div>
+          {children}
+        </MotionProvider>
       </body>
     </html>
   );
