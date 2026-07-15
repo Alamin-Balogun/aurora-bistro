@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Raw tokens — bare names, swapped by [data-theme]. */
+/* Raw tokens - bare names, swapped by [data-theme]. */
 :root, :root[data-theme="dark"] {
   --bg: #0F0F0F;
   --surface: #1A1A1A;
@@ -21,7 +21,9 @@
   --hairline: rgb(26 22 20 / 0.10);
 }
 
-/* Map raw tokens into Tailwind's namespace. Names differ by design. */
+/* Map raw tokens into Tailwind's namespace. Names differ by design:
+ * --color-bg: var(--color-bg) would be self-referential and resolve to
+ * nothing, silently breaking every colour on the site. */
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -43,5 +45,25 @@ html { background: var(--bg); color: var(--text-primary); }
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* Neutralise Reveal's entrance offset.
+   *
+   * MotionConfig reducedMotion="user" stops the y value being *tweened*, but
+   * it does not stop `initial={{ y: 16 }}` being applied - so the element
+   * still renders 16px low and then snaps to zero when it scrolls into view.
+   * That snap is exactly the motion this accommodation exists to remove.
+   *
+   * This has to live in CSS rather than a JS branch: prefers-reduced-motion
+   * is evaluated by the browser, so it costs no hydration mismatch. Branching
+   * on useReducedMotion() in the component would resolve differently on
+   * server and client and remount the subtree - the bug this file's history
+   * is about. The !important is load-bearing: it must beat framer-motion's
+   * inline transform. Opacity is deliberately untouched - a fade is safe
+   * under vestibular guidance; translation is not.
+   *
+   * tests/e2e/motion.spec.ts covers this; deleting this rule fails it. */
+  [data-reveal] {
+    transform: none !important;
   }
 }

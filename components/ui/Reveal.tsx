@@ -7,13 +7,17 @@ import { motion } from 'framer-motion';
 // synchronously during render (no window on the server, so SSR always sees
 // `false`), so an early-return to a different element type is a structural
 // hydration mismatch for exactly the reduced-motion visitors it's meant to
-// protect. The `<MotionConfig reducedMotion="user">` wrapper in
-// app/layout.tsx strips the `y` transform for those users while keeping the
-// opacity fade, matching the guidance that fades are safe and translation is
-// the actual vestibular trigger.
+// protect.
+//
+// Reduced motion is handled by two cooperating pieces, neither of which
+// branches at render time: `<MotionConfig reducedMotion="user">` in
+// app/layout.tsx stops the y value being tweened, and the `[data-reveal]`
+// rule in globals.css neutralises the static `initial` offset that
+// MotionConfig leaves behind. The opacity fade survives both.
 export function Reveal({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
   return (
     <motion.div
+      data-reveal
       data-testid="reveal"
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}

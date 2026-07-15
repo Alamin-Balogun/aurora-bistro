@@ -11,12 +11,38 @@ import { test, expect, type Page, type ConsoleMessage } from '@playwright/test';
 //
 // Checking only the end state does NOT catch this: React repairs the
 // mismatch client-side, so the DOM looks correct afterwards even when the
-// bug is present. We must listen for the console/page error itself.
+// bug is present. We must listen for the console/page error itself — and we
+// must assert on it *before* touching a locator. A structural mismatch can
+// leave the original SSR node detached from the DOM once React remounts the
+// subtree, so a scroll/locator call reaching that node first throws its own
+// "Element is not attached to the DOM" error. Playwright aborts a test at
+// its first throw, so a later `expect(errors).toEqual([])` would never run —
+// the suite would look green (or fail for the wrong stated reason) without
+// the console-listening path ever having been exercised. Hydration warnings
+// are logged during the hydration render, but React reports them via a
+// recoverable-error callback that fires on a separate scheduler tick, not
+// synchronously within the `load` event `page.goto()` awaits — measured at
+// roughly 40-200ms after `goto()` resolves. `waitForLoadState('networkidle')`
+// gives that tick room to run without an arbitrary sleep: by the time the
+// page's own network activity (HMR handshake, RSC payload) has settled, the
+// report has always already landed, confirmed by repeated local runs.
+//
+// The console filter below is intentionally scoped to hydration/mismatch
+// wording (React's two hydration warning strings both contain "hydrat"),
+// not "any console.error whatsoever" — an unrelated dev-mode warning (HMR,
+// some future unrelated warning) would otherwise fail this test under a
+// misleading name. `pageerror` (uncaught exceptions) is never filtered:
+// React's recoverable-error reporting path (`reportError` /
+// `window.onerror`) surfaces hydration failures this way too, and any
+// genuinely uncaught error is always relevant regardless of wording.
+const HYDRATION_ERROR_PATTERN = /hydrat/i;
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on('console', (msg: ConsoleMessage) => {
-    if (msg.type() === 'error') errors.push(msg.text());
+    if (msg.type() === 'error' && HYDRATION_ERROR_PATTERN.test(msg.text())) {
+      errors.push(msg.text());
+    }
   });
   page.on('pageerror', (err) => {
     errors.push(err.message);
@@ -49,6 +75,15 @@ test.describe('reduced-motion visitor', () => {
     const errors = collectErrors(page);
 
     await page.goto('/');
+    await page.waitForLoadState('networkidle');
+
+    // This must run — and fail, by itself — before any locator touches the
+    // page. A structural hydration mismatch can detach the very node a
+    // locator is about to query, and that throws first, hiding this
+    // assertion behind a misleading "not attached to the DOM" failure.
+    await test.step('no hydration mismatch was logged during the initial render', () => {
+      expect(errors).toEqual([]);
+    });
 
     const reveal = page.getByTestId('reveal');
     await expect(reveal).toBeAttached();
@@ -59,16 +94,22 @@ test.describe('reduced-motion visitor', () => {
 
     await reveal.scrollIntoViewIfNeeded();
 
-    // The fade is preserved for reduced-motion users.
-    await expect(reveal).toHaveCSS('opacity', '1', { timeout: 2000 });
+    // Sample FIRST, while the transition would still be in flight. Waiting on
+    // opacity:1 before sampling would defeat this assertion entirely: the y
+    // tween finishes alongside the fade, settling to y:0 — which serialises as
+    // "none" — so every sample would read "none" whether or not the transform
+    // had animated, and the assertion would hold against a Reveal that ignores
+    // reduced motion completely. (Verified: with MotionConfig forced to
+    // reducedMotion="never", the sample-after-opacity ordering still passed.)
+    const samples = await sampleTransform(page);
 
     // The transform is stripped throughout — MotionConfig's reducedMotion
     // policy snaps positional values instantly rather than tweening them, so
     // it never leaves "none" for a reduced-motion visitor.
-    const samples = await sampleTransform(page);
     expect(samples.every((t) => t === 'none')).toBe(true);
 
-    expect(errors).toEqual([]);
+    // The fade itself is preserved for reduced-motion users.
+    await expect(reveal).toHaveCSS('opacity', '1', { timeout: 2000 });
   });
 });
 
@@ -79,6 +120,14 @@ test.describe('no-preference visitor', () => {
     const errors = collectErrors(page);
 
     await page.goto('/');
+    await page.waitForLoadState('networkidle');
+
+    // See the reduced-motion test above for why this must run (and why the
+    // networkidle wait precedes it), and fail on its own, before any
+    // locator call.
+    await test.step('no hydration mismatch was logged during the initial render', () => {
+      expect(errors).toEqual([]);
+    });
 
     const reveal = page.getByTestId('reveal');
     await expect(reveal).toBeAttached();
@@ -95,7 +144,5 @@ test.describe('no-preference visitor', () => {
 
     await expect(reveal).toHaveCSS('opacity', '1', { timeout: 2000 });
     await expect(reveal).toHaveCSS('transform', 'none', { timeout: 2000 });
-
-    expect(errors).toEqual([]);
   });
 });
