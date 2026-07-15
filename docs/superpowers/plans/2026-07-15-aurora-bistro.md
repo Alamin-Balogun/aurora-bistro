@@ -217,41 +217,45 @@ Expected: PASS, 15 tests. **If `text-muted` on `surface` fails in light mode, ad
 
 `app/globals.css` — Tailwind v4 CSS-first config. Values MUST match `TOKENS` in `lib/contrast.ts` exactly.
 
+**Naming rule — do not collapse these.** Raw tokens use bare names (`--bg`); the `@theme inline` block maps them to Tailwind's `--color-*` namespace. The two namespaces MUST stay distinct. Writing `--color-bg: var(--color-bg)` is self-referential and silently resolves to nothing.
+
 ```css
 @import "tailwindcss";
 
+/* Raw tokens — bare names, swapped by [data-theme]. */
 :root, :root[data-theme="dark"] {
-  --color-bg: #0F0F0F;
-  --color-surface: #1A1A1A;
-  --color-text-primary: #FFFFFF;
-  --color-text-muted: #A0A0A0;
-  --color-accent-text: #C8A96A;
-  --color-accent-fill: #C8A96A;
-  --color-hairline: rgb(255 255 255 / 0.08);
+  --bg: #0F0F0F;
+  --surface: #1A1A1A;
+  --text-primary: #FFFFFF;
+  --text-muted: #A0A0A0;
+  --accent-text: #C8A96A;
+  --accent-fill: #C8A96A;
+  --hairline: rgb(255 255 255 / 0.08);
 }
 
 :root[data-theme="light"] {
-  --color-bg: #FAF7F1;
-  --color-surface: #FFFFFF;
-  --color-text-primary: #1A1614;
-  --color-text-muted: #6B6259;
-  --color-accent-text: #8A6D2F;
-  --color-accent-fill: #C8A96A;
-  --color-hairline: rgb(26 22 20 / 0.10);
+  --bg: #FAF7F1;
+  --surface: #FFFFFF;
+  --text-primary: #1A1614;
+  --text-muted: #6B6259;
+  --accent-text: #8A6D2F;
+  --accent-fill: #C8A96A;
+  --hairline: rgb(26 22 20 / 0.10);
 }
 
+/* Map raw tokens into Tailwind's namespace. Names differ by design. */
 @theme inline {
-  --color-bg: var(--color-bg);
-  --color-surface: var(--color-surface);
-  --color-primary: var(--color-text-primary);
-  --color-muted: var(--color-text-muted);
-  --color-accent: var(--color-accent-text);
-  --color-accent-fill: var(--color-accent-fill);
-  --color-hairline: var(--color-hairline);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-primary: var(--text-primary);
+  --color-muted: var(--text-muted);
+  --color-accent: var(--accent-text);
+  --color-accent-fill: var(--accent-fill);
+  --color-hairline: var(--hairline);
   --radius-card: 14px;
 }
 
-html { background: var(--color-bg); color: var(--color-text-primary); }
+html { background: var(--bg); color: var(--text-primary); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
