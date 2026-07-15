@@ -1,3 +1,10 @@
+import { Button } from '@/components/ui/Button';
+import { Eyebrow } from '@/components/ui/Eyebrow';
+import { SectionHeading } from '@/components/ui/SectionHeading';
+import { StatBlock } from '@/components/ui/StatBlock';
+import { Reveal } from '@/components/ui/Reveal';
+import { STATS } from '@/lib/data/stats';
+
 const swatches: Array<{ label: string; className: string; textClassName?: string }> = [
   { label: 'bg-bg', className: 'bg-bg', textClassName: 'text-primary' },
   { label: 'bg-surface', className: 'bg-surface', textClassName: 'text-primary' },
@@ -30,6 +37,50 @@ export default function Home() {
         <p className="text-muted">This is text-muted on bg-bg.</p>
         <p className="text-accent">This is text-accent (gold) on bg-bg.</p>
       </div>
+
+      <section className="mt-16 space-y-10">
+        <h2 className="font-[family-name:var(--font-playfair)] text-2xl">UI Primitives</h2>
+
+        <div className="flex flex-wrap items-center gap-4">
+          <Button variant="primary">Reserve a Table</Button>
+          <Button variant="secondary">View Menu</Button>
+          <Button variant="primary" arrow={false}>No Arrow</Button>
+          <Button variant="secondary" href="/menu">Link Button</Button>
+        </div>
+
+        <div className="space-y-3">
+          <Eyebrow dashes="both">Our Story</Eyebrow>
+          <Eyebrow dashes="left">Left Only</Eyebrow>
+          <Eyebrow dashes="right">Right Only</Eyebrow>
+          <Eyebrow dashes="none">No Dashes</Eyebrow>
+        </div>
+
+        <SectionHeading
+          eyebrow="A Culinary Journey"
+          primary="Where Every Dish Tells"
+          accent="An Unforgettable Story"
+          align="center"
+        />
+
+        <SectionHeading
+          eyebrow="About Us"
+          primary="Crafted With Passion,"
+          accent="Served With Pride"
+          align="left"
+        />
+
+        <div className="grid grid-cols-2 gap-8 rounded-card border border-hairline bg-surface p-8 sm:grid-cols-4">
+          {STATS.map((stat) => (
+            <StatBlock key={stat.label} icon={stat.icon} value={stat.value} label={stat.label} />
+          ))}
+        </div>
+
+        <Reveal>
+          <div className="rounded-card border border-hairline bg-surface p-8">
+            <p className="text-primary">This block fades + slides up on scroll into view (once), via Reveal.</p>
+          </div>
+        </Reveal>
+      </section>
     </main>
   );
 }
