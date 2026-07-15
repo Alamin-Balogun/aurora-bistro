@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//c/Users/Hp/AppData/Local/Temp/claude/C--Users-Hp-Documents-Aurora-Bistro/307e104c-b415-4b34-bfc7-7a7d9110dee1/scratchpad/docx/**)",
+      "Bash(python -c ' *)",
+      "Bash(python3 -c ' *)",
+      "mcp__higgsfield__balance",
+      "mcp__higgsfield__generate_image"
+    ]
+  }
+}
