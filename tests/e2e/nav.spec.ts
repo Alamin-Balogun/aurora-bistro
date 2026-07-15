@@ -22,6 +22,28 @@ test('mobile drawer traps focus and closes on Escape', async ({ page }) => {
   await expect(page.getByRole('dialog')).toBeHidden();
 });
 
+test('mobile drawer restores focus to the hamburger button on Escape', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const hamburger = page.getByRole('button', { name: /open menu/i });
+  await hamburger.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(hamburger).toBeFocused();
+});
+
+test('mobile drawer restores focus to the hamburger button on close (X button)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const hamburger = page.getByRole('button', { name: /open menu/i });
+  await hamburger.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('button', { name: /close menu/i }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(hamburger).toBeFocused();
+});
+
 test('footer renders canonical hours on every page', async ({ page }) => {
   for (const path of ['/', '/menu', '/about', '/gallery', '/reservations', '/contact']) {
     await page.goto(path);

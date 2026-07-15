@@ -10,10 +10,37 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
   const ref = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
 
-  useEffect(() => { onClose(); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Snapshot of the element that had focus when the drawer opened (almost
+  // always the hamburger button), restored on close so keyboard/screen-reader
+  // users don't get dropped back to <body> when the dialog unmounts.
+  const triggerRef = useRef<HTMLElement | null>(null);
+  // True when the drawer is being closed because of a route change rather
+  // than an explicit Escape/X dismissal. Route navigation is itself the
+  // user's intended action — yanking focus back up to the hamburger after
+  // they've just followed a link to a new page would be more disorienting
+  // than helpful, so we deliberately skip focus restoration on that path.
+  const closedByRouteChangeRef = useRef(false);
+  const isFirstRender = useRef(true);
+
+  useEffect(() => {
+    if (isFirstRender.current) {
+      // usePathname's dependency "changes" from unset to its initial value
+      // on mount too; only real navigations after mount should count.
+      isFirstRender.current = false;
+      return;
+    }
+    closedByRouteChangeRef.current = true;
+    onClose();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
 
   useEffect(() => {
     if (!open) return;
+    triggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    // Reset any stale flag left over from a navigation that happened while
+    // the drawer was already closed (which would never have reached the
+    // cleanup below to clear it).
+    closedByRouteChangeRef.current = false;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     ref.current?.querySelector<HTMLElement>('a, button')?.focus();
@@ -29,7 +56,18 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
     }
 
     document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+
+      const wasRouteChange = closedByRouteChangeRef.current;
+      closedByRouteChangeRef.current = false;
+      const trigger = triggerRef.current;
+      triggerRef.current = null;
+      if (!wasRouteChange && trigger && document.body.contains(trigger)) {
+        trigger.focus();
+      }
+    };
   }, [open, onClose]);
 
   if (!open) return null;
