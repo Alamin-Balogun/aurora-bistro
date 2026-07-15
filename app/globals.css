@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+/* Raw tokens — bare names, swapped by [data-theme]. */
+:root, :root[data-theme="dark"] {
+  --bg: #0F0F0F;
+  --surface: #1A1A1A;
+  --text-primary: #FFFFFF;
+  --text-muted: #A0A0A0;
+  --accent-text: #C8A96A;
+  --accent-fill: #C8A96A;
+  --hairline: rgb(255 255 255 / 0.08);
+}
+
+:root[data-theme="light"] {
+  --bg: #FAF7F1;
+  --surface: #FFFFFF;
+  --text-primary: #1A1614;
+  --text-muted: #6B6259;
+  --accent-text: #8A6D2F;
+  --accent-fill: #C8A96A;
+  --hairline: rgb(26 22 20 / 0.10);
+}
+
+/* Map raw tokens into Tailwind's namespace. Names differ by design. */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-primary: var(--text-primary);
+  --color-muted: var(--text-muted);
+  --color-accent: var(--accent-text);
+  --color-accent-fill: var(--accent-fill);
+  --color-hairline: var(--hairline);
+  --radius-card: 14px;
+  --font-serif: var(--font-playfair);
+  --font-sans: var(--font-poppins);
+}
+
+html { background: var(--bg); color: var(--text-primary); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
