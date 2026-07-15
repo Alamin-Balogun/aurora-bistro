@@ -3,7 +3,9 @@ import { Eyebrow } from '@/components/ui/Eyebrow';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { StatBlock } from '@/components/ui/StatBlock';
 import { Reveal } from '@/components/ui/Reveal';
+import { DishCard } from '@/components/ui/DishCard';
 import { STATS } from '@/lib/data/stats';
+import { MENU, dishById, FEATURED_IDS } from '@/lib/data/menu';
 
 const swatches: Array<{ label: string; className: string; textClassName?: string }> = [
   { label: 'bg-bg', className: 'bg-bg', textClassName: 'text-primary' },
@@ -80,6 +82,25 @@ export default function Home() {
             <p className="text-primary">This block fades + slides up on scroll into view (once), via Reveal.</p>
           </div>
         </Reveal>
+      </section>
+
+      <section className="mt-16 space-y-6">
+        <h2 className="font-[family-name:var(--font-playfair)] text-2xl">DishCard — variant=&quot;card&quot;</h2>
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {FEATURED_IDS.map((id) => {
+            const dish = dishById(id);
+            return dish ? <DishCard key={id} dish={dish} variant="card" /> : null;
+          })}
+        </div>
+      </section>
+
+      <section className="mt-16 space-y-6 pb-16">
+        <h2 className="font-[family-name:var(--font-playfair)] text-2xl">DishCard — variant=&quot;row&quot;</h2>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {MENU.map((dish) => (
+            <DishCard key={dish.id} dish={dish} variant="row" />
+          ))}
+        </div>
       </section>
     </main>
   );
