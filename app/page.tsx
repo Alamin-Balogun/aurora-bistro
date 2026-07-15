@@ -1,7 +1,3 @@
-'use client';
-
-import { useState } from 'react';
-
 const swatches: Array<{ label: string; className: string; textClassName?: string }> = [
   { label: 'bg-bg', className: 'bg-bg', textClassName: 'text-primary' },
   { label: 'bg-surface', className: 'bg-surface', textClassName: 'text-primary' },
@@ -12,24 +8,10 @@ const swatches: Array<{ label: string; className: string; textClassName?: string
 ];
 
 export default function Home() {
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
-
-  function toggleTheme() {
-    const next = theme === 'dark' ? 'light' : 'dark';
-    setTheme(next);
-    document.documentElement.setAttribute('data-theme', next);
-  }
-
   return (
     <main className="min-h-screen bg-bg text-primary p-10">
       <div className="flex items-center justify-between mb-10">
         <h1 className="font-[family-name:var(--font-playfair)] text-4xl">Aurora Bistro — Token Swatch Board</h1>
-        <button
-          onClick={toggleTheme}
-          className="rounded-card border border-hairline bg-surface px-4 py-2 text-primary"
-        >
-          Toggle theme (current: {theme})
-        </button>
       </div>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
