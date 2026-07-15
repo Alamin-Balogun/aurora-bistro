@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { MENU, dishesByCategory, dishById, formatPrice } from '@/lib/data/menu';
+import { MENU, dishesByCategory, dishById, formatPrice, FEATURED_IDS, PREVIEW_IDS } from '@/lib/data/menu';
 
 describe('canonical menu data', () => {
   it('prices the ribeye at 36, not 38', () => {
@@ -37,5 +37,38 @@ describe('formatPrice', () => {
 
   it('prefixes "From" for open-ended prices', () => {
     expect(formatPrice(dishById('red-wine')!)).toBe('From $9.00');
+  });
+});
+
+describe('FEATURED_IDS and PREVIEW_IDS', () => {
+  it('FEATURED_IDS has exactly 4 entries', () => {
+    expect(FEATURED_IDS).toHaveLength(4);
+  });
+
+  it('PREVIEW_IDS has exactly 5 entries', () => {
+    expect(PREVIEW_IDS).toHaveLength(5);
+  });
+
+  // Test each FEATURED_IDS id resolves to a dish
+  FEATURED_IDS.forEach((id) => {
+    it(`FEATURED_IDS id "${id}" resolves to a defined dish`, () => {
+      expect(dishById(id)).toBeDefined();
+    });
+  });
+
+  // Test each PREVIEW_IDS id resolves to a dish
+  PREVIEW_IDS.forEach((id) => {
+    it(`PREVIEW_IDS id "${id}" resolves to a defined dish`, () => {
+      expect(dishById(id)).toBeDefined();
+    });
+  });
+
+  it('FEATURED_IDS and PREVIEW_IDS have no overlap', () => {
+    const featured: readonly string[] = FEATURED_IDS;
+    const preview: readonly string[] = PREVIEW_IDS;
+
+    for (const id of featured) {
+      expect(preview.includes(id)).toBe(false);
+    }
   });
 });
