@@ -13,7 +13,8 @@ describe('contrastRatio', () => {
 });
 
 describe('token contrast meets WCAG AA in both themes', () => {
-  const pairs: Array<[string, string]> = [
+  type TokenKey = keyof typeof TOKENS['dark'];
+  const pairs: Array<[TokenKey, TokenKey]> = [
     ['text-primary', 'bg'],
     ['text-primary', 'surface'],
     ['text-muted', 'bg'],
