@@ -5,19 +5,23 @@ Plan: `docs/superpowers/plans/2026-07-15-aurora-bistro.md`
 
 ## Status
 
+All six pages built, reviewed, and green (tsc 0 · vitest 75 · playwright 16 ·
+eslint clean). Site-wide axe-core sweep across all 6 routes × 2 themes: no
+serious/critical violations, no horizontal overflow, no broken images.
+
 | Phase | State |
 |---|---|
 | 1. Scaffold + tokens | Done |
 | 2. Canonical data | Done |
-| 3. Style probe | Next — **needs your approval** |
-| 4. Shell + components | Not started |
-| 5. Home | Not started |
+| 3. Style probe | Done (approved, white plates) |
+| 4. Shell + components | Done |
+| 5. Home | Done |
 | 6. Menu | Done |
 | 7. About | Done |
 | 8. Reservations | Done |
 | 9. Gallery | Done |
 | 10. Contact | Done |
-| 11. Polish | Not started |
+| 11. Polish + final review | Done |
 
 ## Deviations from reference
 
@@ -37,7 +41,7 @@ Every intentional difference from an approved screenshot. See spec §3.
 | Home | Testimonial carousel | 3 dots, 1 legible quote | 3 dots, 3 testimonials | Reference implies a 3-item carousel via its dot count but only ships copy for one. Two more (Daniel Cho, Emily Carter) authored in the same voice and added to `lib/data/testimonials.ts` so the carousel isn't stuck cycling through duplicates of itself. |
 | Home | Hero scrim opacity | `from-bg via-bg/80 to-transparent` (spec) | `from-bg via-bg/95 to-transparent` | At /80, the weakest text stop fails AA in light mode against a near-black photo extreme (text-muted 3.62:1, needs 4.5; accent-text 2.95:1, needs 3:1 even as large text) *and* in dark mode against a near-white photo extreme (text-muted 4.34:1, needs 4.5) — a dark scrim isn't automatically safe just because it's dark; it still has to clear the bright end of the photo. /95 clears AA at both photo extremes in both themes with margin. See task-8-report.md for the full composite() workup. |
 | Menu | CategoryTabs icon (Main Courses) | Cloche/serving-dome glyph | `UtensilsCrossed` (lucide-react) | lucide-react 1.24.0 has no cloche/dome icon. `UtensilsCrossed` is the closest available semantic stand-in. |
-| Menu | MenuHero scrim, below `sm` only | Full-width `from-bg via-bg/95 to-transparent` gradient (matches Home Hero, desktop reference) | Solid opaque `bg-bg` below `sm`; the gradient only applies `sm:` and up | Empirical pixel-sampling of the rendered mobile screenshot (390px) found the text column's content width runs to ~88% of the section — well past the gradient's 50% "via" stop — where scrim opacity has already fallen toward the transparent "to" stop. Sampled light-mode backdrops there measured text-muted as low as 1.02:1 and text-primary at 1.80:1, nowhere near AA. Below `sm` the photo is dropped entirely in favour of the already-verified opaque `bg-bg`/token pairing; the gradient (and photo) return at `sm:` where the text column has room to stay left of the 50% stop. Home's Hero has the identical latent gap at narrow viewports — out of scope to fix here (Task 8's component); flagged in task-9-report.md. |
+| Menu | MenuHero scrim, below `sm` only | Full-width `from-bg via-bg/95 to-transparent` gradient (matches Home Hero, desktop reference) | Solid opaque `bg-bg` below `sm`; the gradient only applies `sm:` and up | Empirical pixel-sampling of the rendered mobile screenshot (390px) found the text column's content width runs to ~88% of the section — well past the gradient's 50% "via" stop — where scrim opacity has already fallen toward the transparent "to" stop. Sampled light-mode backdrops there measured text-muted as low as 1.02:1 and text-primary at 1.80:1, nowhere near AA. Below `sm` the photo is dropped entirely in favour of the already-verified opaque `bg-bg`/token pairing; the gradient (and photo) return at `sm:` where the text column has room to stay left of the 50% stop. Home's Hero had the identical latent gap at narrow viewports — **fixed in polish (commit c04c2e2)** by applying the same solid-`bg-bg`-below-`sm` treatment; independently reproduced first (light-mode `text-muted` measured 1.08:1 over the steak at 390px) and re-verified at 5.58:1 after. |
 | Menu | CategoryTabs translucent background | `bg-surface/90 backdrop-blur` (brief step 2, literal) | `bg-surface/97 backdrop-blur` | The tab bar sticks over scrolling CategorySection content, and a DishCard row's thumbnail can pass directly underneath it mid-scroll. composite()'d against `PHOTO_EXTREMES.shadow` in light mode, the active tab's `text-accent` label (12px, not "large text", so the 4.5:1 floor applies, not 3:1) measured 3.95:1 at /90 — under AA. /97 clears it with margin (worst case 4.59:1). See task-9-report.md for the full workup. |
 | About | PassionSection stat icon (Years of Excellence) | Home StatsBar uses a chef-hat icon for this same stat | About uses a LEAF icon (`StatBlock` icon prop swapped to `'leaf'` for `STATS[0]` only, on About's copy of the row) | **Intentional, per task-11 brief (landmine 2).** The reference genuinely shows a chef hat on Home and a leaf on About for the identical "12+ Years of Excellence" stat — each page is kept literal to its own reference rather than unified. `STATS` (Task 2 data) and `StatBlock` (Task 5 primitive) are reused unchanged; only the icon key passed to the first `StatBlock` differs between `components/home/StatsBar.tsx` and `components/about/PassionSection.tsx`. |
 | About | AwardsAmbiance laurel-wreath badges | Photographic/illustrated laurel-wreath medal art | Hand-drawn inline SVG (`components/ui/LaurelWreath.tsx`) | lucide-react 1.24.0 has no laurel/wreath glyph (checked `node_modules/lucide-react/dist/esm/icons/`). Same treatment as `PinterestIcon` (also hand-drawn because lucide has no Pinterest glyph): a stylised two-branch wreath open at the top, `text-accent`, with the year set in Playfair inside the opening. Reads as a wreath at the sizes used, but is a simplified line-art approximation, not a pixel match to a specific reference illustration style. |
@@ -56,12 +60,31 @@ Every intentional difference from an approved screenshot. See spec §3.
 | Contact | ContactForm Subject options | Reference shows only an empty "Subject" placeholder, no visible option list | Invented 5 reasonable options: General Inquiry, Reservation Question, Private Event, Feedback, Other | No canonical subject list exists anywhere in `lib/data`. A restaurant contact form needs *some* options for the select to be usable; these are a judgment call, easy to swap. |
 | Contact | EventsBanner CTA target | Brief offers either `href="/contact"` or a mailto, "pick one and note it" | `mailto:${SITE.email}` | This section renders on the Contact page itself — an `href="/contact"` link would be a self-referential no-op click. A direct `mailto:` (canonical `SITE.email`, the same address InfoBar/Footer use) gets a visitor with a private-event question one step closer to actually reaching the team. |
 
+## Final-review fixes (Phase 11)
+
+A site-wide sweep (axe-core WCAG 2.1 AA + overflow + broken-image, all 6 routes
+× both themes) plus manual review turned up and fixed:
+
+- **Home Hero + MenuHero mobile scrim Critical** (commit c04c2e2): dark text ran
+  past the scrim gradient's fade on narrow viewports → as low as 1.08:1. Solid
+  `bg-bg` below `sm`; verified 5.58:1 after.
+- **Navbar 768px overflow** (commit c04c2e2): desktop links deferred `md`→`lg`.
+- **`--danger` token untested** (commit ab36ce9): added to the contrast suite
+  (clears AA 6.05–6.93:1 both themes).
+- **Two WCAG-serious a11y violations** (commit ecf9c38): Home testimonial star
+  rating `<div aria-label>` needed `role="img"`; Contact opening-hours `<dl>`
+  needed real `<dt>`/`<dd>` groups. Both re-audited clean.
+- **Stale motion-test comment** (commit d75f343): corrected to reflect that the
+  CSS `[data-reveal]` rule, not MotionConfig, is the load-bearing mechanism.
+
+Every deviation below was reviewed and retained deliberately.
+
 ## Open questions
 
 1. Footer blurb — 3–3 split across references, resolved on weak reasoning. Flip on request.
 2. Home preview substitution — Wild Mushroom Soup for Seafood Risotto is my judgment.
 3. Contact phone hours ("Mon – Sun: 10AM – 10PM") match neither hours set on their own page. Kept literal as call availability.
-4. **Pre-existing, not from this task:** `Navbar` overflows horizontally (~824px of content in a 768px viewport, confirmed via `document.documentElement.scrollWidth`) at exactly the `sm`–`md` gap width — the desktop nav links (`md:flex`, shows at ≥768px) and the "Book a Table" button don't have enough room together at 768px, clipping the button. Reproduces on Home too (not Menu-specific), so it's a shared `components/layout/Navbar.tsx` gap from an earlier task, not something Task 9 introduced. Left unfixed — out of this task's scope — but worth a follow-up.
+4. ~~`Navbar` overflows horizontally at 768px~~ **FIXED in polish (commit c04c2e2).** The desktop nav links were deferred from `md:flex` to `lg:flex` (and the hamburger from `md:hidden` to `lg:hidden`), so 768–1023px tablets use the drawer. Verified zero horizontal overflow from 360→1280px on every route, both themes.
 5. About's AboutHero image treatment (contained `rounded-card` column vs. the reference's edge-bleeding look) — see the deviations table above. Low-confidence call; easy to switch to a full-bleed treatment if wanted.
 6. Taste-pass screenshots for About were taken against `next dev`, which injects a fixed-position `<nextjs-portal>` dev-tools indicator (a small circular "N" badge). Because Playwright's `fullPage` screenshot stitches multiple scrolled captures together, that fixed element shows up "frozen" partway down the stitched image (visible over the AboutHero photo in the captures). Confirmed via `document.querySelector('nextjs-portal')` — it's a dev-only overlay, not page content, and will not appear in a production build. Same artifact reproduces in Reservations' own taste-pass screenshots.
 7. `InfoRail` is composed *inside* `ReservationForm` (not rendered standalone by `app/reservations/page.tsx`) so the "form ↔ success panel" swap on submit only replaces the form column — the opening-hours/checklist rail stays visible and doesn't need its own success/error state. `InfoRail.tsx` was written with no border/surface/padding of its own (deliberately, see its file comment) because it's always nested inside `ReservationForm`'s bordered panel; it is not a drop-in standalone section the way the brief's numbered steps (5 = form, 6 = InfoRail) might imply if read as separate top-level sections. Flag if a standalone InfoRail is wanted instead.
