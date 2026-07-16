@@ -4,7 +4,7 @@ import { validateReservation, type ReservationValues } from '@/lib/validation';
 const valid: ReservationValues = {
   name: 'Jane Doe',
   email: 'jane@example.com',
-  phone: '+1 212 555 0100',
+  phone: '+234 802 555 0100',
   guests: '2',
   date: '2026-08-01',
   time: '7:00 PM',

@@ -12,9 +12,9 @@ export const SITE = {
     { name: 'Twitter', href: '#' },
     { name: 'Pinterest', href: '#' },
   ],
-  address: { line1: '123 Aurora Street', line2: 'New York, NY 10001' },
-  phone: '+1 (212) 555-7890',
-  email: 'info@aurorabistro.com',
+  address: { line1: '24 Adeola Odeku Street', line2: 'Victoria Island, Lagos' },
+  phone: '+234 1 460 5000',
+  email: 'info@aurorabistro.ng',
   phoneHours: 'Mon - Sun: 10AM - 10PM',
   quickLinks: [
     { label: 'Home', href: '/' },

@@ -2,20 +2,20 @@ import { describe, it, expect } from 'vitest';
 import { MENU, dishesByCategory, dishById, formatPrice, FEATURED_IDS, PREVIEW_IDS } from '@/lib/data/menu';
 
 describe('canonical menu data', () => {
-  it('prices the ribeye at 36, not 38', () => {
-    expect(dishById('grilled-ribeye-steak')?.price).toBe(36);
+  it('prices the ribeye at 36,000', () => {
+    expect(dishById('grilled-ribeye-steak')?.price).toBe(36000);
   });
 
-  it('prices lamb chops at 32, not 36', () => {
-    expect(dishById('lamb-chops')?.price).toBe(32);
+  it('prices lamb chops at 32,000', () => {
+    expect(dishById('lamb-chops')?.price).toBe(32000);
   });
 
   it('has no seafood risotto', () => {
     expect(MENU.find((d) => d.id === 'seafood-risotto')).toBeUndefined();
   });
 
-  it('has burrata caprese at 14, not burrata salad at 16', () => {
-    expect(dishById('burrata-caprese')?.price).toBe(14);
+  it('has burrata caprese at 14,000, not burrata salad', () => {
+    expect(dishById('burrata-caprese')?.price).toBe(14000);
     expect(dishById('burrata-salad')).toBeUndefined();
   });
 
@@ -31,12 +31,12 @@ describe('canonical menu data', () => {
 });
 
 describe('formatPrice', () => {
-  it('formats a fixed price', () => {
-    expect(formatPrice(dishById('grilled-ribeye-steak')!)).toBe('$36.00');
+  it('formats a fixed price in Naira with thousands grouping', () => {
+    expect(formatPrice(dishById('grilled-ribeye-steak')!)).toBe('₦36,000');
   });
 
   it('prefixes "From" for open-ended prices', () => {
-    expect(formatPrice(dishById('red-wine')!)).toBe('From $9.00');
+    expect(formatPrice(dishById('red-wine')!)).toBe('From ₦9,000');
   });
 });
 
