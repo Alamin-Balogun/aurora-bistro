@@ -2,7 +2,7 @@
 
 ## Status: DONE
 
-Commit SHA: filled in after commit (see bottom of this report / `git log -1`).
+Commit SHA: `0e35928`
 
 ---
 
