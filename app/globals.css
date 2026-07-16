@@ -9,6 +9,15 @@
   --accent-text: #C8A96A;
   --accent-fill: #C8A96A;
   --hairline: rgb(255 255 255 / 0.08);
+  /* Field error text/icon. Not a global token (spec §Global Constraints
+   * lists no "danger" role) — added for Task 12's form validation, picked
+   * the same way accent-text was split: a single red-400 hex fails AA
+   * against light-mode's white surface (2.77:1), so each theme gets its own
+   * value. Verified via lib/contrast.ts's contrastRatio(): dark #F87171 is
+   * 6.29:1 on --surface and 6.93:1 on --bg; light #B91C1C is 6.47:1 on
+   * --surface and 6.05:1 on --bg — both clear the 4.5:1 AA floor with
+   * margin. */
+  --danger: #F87171;
 }
 
 :root[data-theme="light"] {
@@ -19,6 +28,7 @@
   --accent-text: #8A6D2F;
   --accent-fill: #C8A96A;
   --hairline: rgb(26 22 20 / 0.10);
+  --danger: #B91C1C;
 }
 
 /* Map raw tokens into Tailwind's namespace. Names differ by design:
@@ -32,6 +42,7 @@
   --color-accent: var(--accent-text);
   --color-accent-fill: var(--accent-fill);
   --color-hairline: var(--hairline);
+  --color-danger: var(--danger);
   --radius-card: 14px;
   --font-serif: var(--font-playfair);
   --font-sans: var(--font-poppins);
