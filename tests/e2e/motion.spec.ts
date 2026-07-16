@@ -1,4 +1,4 @@
-import { test, expect, type Page, type ConsoleMessage } from '@playwright/test';
+import { test, expect, type Page, type Locator, type ConsoleMessage } from '@playwright/test';
 
 // Regression test for a reproduced bug: Reveal used to branch on
 // useReducedMotion() and return a different element type (Fragment vs
@@ -35,6 +35,37 @@ import { test, expect, type Page, type ConsoleMessage } from '@playwright/test';
 // React's recoverable-error reporting path (`reportError` /
 // `window.onerror`) surfaces hydration failures this way too, and any
 // genuinely uncaught error is always relevant regardless of wording.
+//
+// REPOINT NOTE (Task 8): this file originally targeted the temporary
+// token-swatch `app/page.tsx`, which had exactly one Reveal, positioned below
+// the fold at 1280x720. Home (which replaced the swatch page) mounts eight
+// Reveals, so the old bare `page.getByTestId('reveal')` throws a strict-mode
+// violation (it must resolve to exactly one element). Every locator below is
+// scoped with `.last()` instead — the CtaBanner Reveal, the final one on the
+// page, hundreds of pixels past the fold on any viewport this page is
+// designed for. `.last()` is deliberately used over a hardcoded `.nth(7)`: it
+// stays correct if a future task inserts another Reveal earlier in the page,
+// since "last" is a property of position, not count. All of the ORDER and
+// mid-flight sampling guarantees documented above are unchanged by this — the
+// scoping only changes *which* Reveal is inspected, not what is asserted
+// about it or when.
+//
+// SABOTAGE-VERIFIED (Task 8): setting `reducedMotion="never"` on
+// MotionProvider does NOT fail the "reduced-motion visitor" test below —
+// confirmed by temporarily making that exact edit and re-running this file.
+// That's not a hole in the repoint: the `[data-reveal] { transform: none
+// !important }` rule in app/globals.css (see its comment block) enforces
+// transform:none from the *browser's* prefers-reduced-motion media feature
+// directly, completely independent of React/MotionConfig state, and
+// `!important` in an author stylesheet beats a non-important inline/WAAPI
+// transform regardless of what MotionConfig decides. So MotionConfig's own
+// setting is not, in fact, load-bearing for this assertion — the CSS rule
+// is. The sabotage that DOES fail this test (also verified by temporarily
+// commenting out that CSS rule and re-running: the assertion at line ~132
+// failed exactly as expected, then the rule was restored) is deleting the
+// CSS rule itself, which is precisely what globals.css's own comment already
+// says ("deleting this rule fails it"). Repointing this file's locator
+// doesn't change any of that; it was true before the repoint too.
 const HYDRATION_ERROR_PATTERN = /hydrat/i;
 
 function collectErrors(page: Page): string[] {
@@ -54,13 +85,17 @@ function collectErrors(page: Page): string[] {
 // every observed value. Used instead of a single point-in-time read because
 // the 500ms whileInView transition is what we're trying to observe mid-flight
 // — a single timed snapshot would be racy across machines.
+//
+// Takes the already-scoped `reveal` locator rather than re-deriving it from
+// `page` internally, so there is exactly one place (the call site) that
+// decides which of the eight Reveals on Home is under test.
 async function sampleTransform(
   page: Page,
+  reveal: Locator,
   { timeoutMs = 450, intervalMs = 20 }: { timeoutMs?: number; intervalMs?: number } = {}
 ): Promise<string[]> {
   const samples: string[] = [];
   const deadline = Date.now() + timeoutMs;
-  const reveal = page.getByTestId('reveal');
   while (Date.now() < deadline) {
     samples.push(await reveal.evaluate((el) => getComputedStyle(el).transform));
     await page.waitForTimeout(intervalMs);
@@ -85,11 +120,16 @@ test.describe('reduced-motion visitor', () => {
       expect(errors).toEqual([]);
     });
 
-    const reveal = page.getByTestId('reveal');
+    // Scoped to the last of Home's eight Reveals (the CtaBanner) — see the
+    // REPOINT NOTE at the top of this file. It's the final section on the
+    // page, so it's reliably below the fold at load, same as the swatch
+    // page's single Reveal was.
+    const reveal = page.getByTestId('reveal').last();
     await expect(reveal).toBeAttached();
 
-    // Off-screen at load (the swatch page is taller than the viewport), so
-    // it should still be sitting at its pre-animation opacity.
+    // Off-screen at load (Home is much taller than the viewport, and this is
+    // its last section), so it should still be sitting at its pre-animation
+    // opacity.
     await expect(reveal).toHaveCSS('opacity', '0');
 
     await reveal.scrollIntoViewIfNeeded();
@@ -101,7 +141,7 @@ test.describe('reduced-motion visitor', () => {
     // had animated, and the assertion would hold against a Reveal that ignores
     // reduced motion completely. (Verified: with MotionConfig forced to
     // reducedMotion="never", the sample-after-opacity ordering still passed.)
-    const samples = await sampleTransform(page);
+    const samples = await sampleTransform(page, reveal);
 
     // The transform is stripped throughout — MotionConfig's reducedMotion
     // policy snaps positional values instantly rather than tweening them, so
@@ -129,7 +169,9 @@ test.describe('no-preference visitor', () => {
       expect(errors).toEqual([]);
     });
 
-    const reveal = page.getByTestId('reveal');
+    // Scoped to the last of Home's eight Reveals (the CtaBanner) — see the
+    // REPOINT NOTE at the top of this file.
+    const reveal = page.getByTestId('reveal').last();
     await expect(reveal).toBeAttached();
     await expect(reveal).toHaveCSS('opacity', '0');
 
@@ -139,7 +181,7 @@ test.describe('no-preference visitor', () => {
     // opacity flip) — otherwise a future "fix" that disables motion globally
     // would pass this test undetected. Sample mid-transition and require at
     // least one non-settled transform value.
-    const samples = await sampleTransform(page);
+    const samples = await sampleTransform(page, reveal);
     expect(samples.some((t) => t !== 'none')).toBe(true);
 
     await expect(reveal).toHaveCSS('opacity', '1', { timeout: 2000 });

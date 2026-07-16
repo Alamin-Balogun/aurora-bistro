@@ -4,7 +4,7 @@
 
 **Goal:** Build a six-page premium restaurant demo site that pixel-matches six approved design references, on a real design-token system with working light/dark theming.
 
-**Architecture:** Next.js App Router. All theming flows through semantic CSS custom properties swapped by a `[data-theme]` attribute on `<html>`, surfaced to Tailwind v4 via `@theme`. All shared content lives in a canonical data layer (`lib/data/`) that the footer and dish cards read directly — they take no content props. Pages compose a shared component library; no page defines its own primitives.
+**Architecture:** Next.js App Router. All theming flows through semantic CSS custom properties swapped by a `[data-theme]` attribute on `<html>`, surfaced to Tailwind v4 via `@theme`. All shared content lives in a canonical data layer (`lib/data/`) that the footer and dish cards read directly — no page retypes content (see Global Constraints for the exact rule). Pages compose a shared component library; no page defines its own primitives.
 
 **Tech Stack:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4, framer-motion 11, next/font, Vitest + React Testing Library, Playwright.
 
@@ -20,7 +20,8 @@ Copied verbatim from the spec. Every task's requirements implicitly include this
 - **Display heading pattern:** first line `--text-primary`, second line *italic* `--accent-text`. Used on every hero and section heading.
 - **Radius:** cards 12–16px.
 - **Motion:** all animation gated behind `prefers-reduced-motion`, via `<MotionConfig reducedMotion="user">` at the root layout. Reduced-motion users get an opacity fade but **no transform**. Components must NOT branch on `useReducedMotion()` to return a different element type — `useReducedMotion()` reads `matchMedia` synchronously during render, so a Fragment-vs-`motion.div` branch is a structural SSR hydration mismatch that remounts the subtree for exactly the users it means to protect. Render the same element on server and client; let `MotionConfig` strip the transform. (Revised after Task 5 review; supersedes the original "return children untouched" wording.)
-- **Canonical data:** `Footer` and `DishCard` read `lib/data/`. They take **no content props**. Adding a content prop to `Footer` is a plan violation.
+- **Canonical data:** shared content comes from `lib/data/`, never from a page retyping it. `Footer` is a singleton and takes **no content props at all** — adding one is a plan violation. `DishCard` is a repeated list item, so it necessarily takes the dish it renders (`dish: Dish`); what it must not take is any prop that *overrides* canonical content (name, price, description, badge). The rule is "no page-authored content," not "no props" — those are different, and the original wording conflated them. (Clarified after Task 7 review, which correctly flagged that the constraint as written contradicted Task 7's own mandated interface.)
+- **Contrast — translucent surfaces and call sites:** token-vs-token contrast is not sufficient evidence. Any translucent surface (an alpha-suffixed background utility) must be checked with `composite()` against what actually sits behind it — for chips over photography, both the near-black and near-white extremes, in both themes. Graphical controls are held to WCAG 1.4.11's 3:1, text to 4.5:1. A passing contrast suite proved nothing about `FavoriteHeart` until the component was bound to the tokens the suite had proven safe; prove the maths *and* bind the call site. (Added after Task 7 review.)
 - **Canonical hours:** Mon–Thu 11:00 AM–10:00 PM · Fri–Sat 11:00 AM–11:00 PM · Sun 10:00 AM–10:00 PM
 - **Canonical socials:** Facebook, Instagram, Twitter, Pinterest (not TikTok)
 - **Canonical blurb:** "Fine dining, exceptional service, and unforgettable moments. Welcome to Aurora Bistro."
@@ -1301,7 +1302,8 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 
 **Interfaces:**
 - Consumes: `Dish`, `formatPrice` (Task 2)
-- Produces: `useFavorites(): { favorites: string[]; isFavorite(id): boolean; toggle(id): void; ready: boolean }`, `<FavoriteHeart dishId />`, `<DishCard dish variant="card"|"row" />`
+- Produces: `useFavorites(): { favorites: readonly string[]; isFavorite(id): boolean; toggle(id): void }`, `<FavoriteHeart dishId />`, `<DishCard dish variant="card"|"row" />`
+- **Amended after Task 7 review.** The original interface carried a `ready: boolean`. It is gone: it rode on the same post-commit snapshot re-check that the favorites store itself uses, so it could never be more reliable than that mechanism, while forcing one guaranteed extra re-render per mounted heart. Task 9 must not expect it.
 
 - [ ] **Step 1: Write the failing favorites test**
 
@@ -1403,7 +1405,7 @@ export function useFavorites() {
 }
 ```
 
-`ready` exists so the heart can render unfilled on the server and fill only after hydration — reading localStorage during render would cause a mismatch.
+**Superseded at Task 7 review.** The brief's `useState`+`useEffect` version does not pass this repo's `eslint .` (`react-hooks/set-state-in-effect` — verified empirically, the rule itself recommends `useSyncExternalStore` for an external mutable source like localStorage). The shipped store uses `useSyncExternalStore` with a `getServerSnapshot` returning a frozen `EMPTY`, which is what keeps hearts unfilled through hydration; no `ready` flag is needed on top of it. Reading localStorage during render remains forbidden — that is the Reveal.tsx bug class.
 
 - [ ] **Step 4: Run and verify it passes**
 
@@ -1847,6 +1849,6 @@ Gaps found and fixed: the script font for the chef signature was in the spec but
 
 **Placeholder scan** — no TBD/TODO. Every code step carries real code. Page-composition steps give exact copy, data source, tokens, and layout rather than full JSX: the reference screenshot is the more precise specification for pixel work, and transcribing ~3000 lines of JSX into a plan would make it less accurate, not more. Logic, primitives, and every test are complete and runnable.
 
-**Type consistency** — checked across tasks: `Dish`/`Category`/`formatPrice` (2→7→8→9); `useFavorites` returning `{favorites, isFavorite, toggle, ready}` (7→9); `Theme`/`THEME_KEY` (4→4); `SITE` shape (2→6→14); `validateReservation`/`validateContact` (12→14); `GALLERY` (13→13). `FAVORITES_KEY` is exported from `lib/favorites.ts` and imported by its test — consistent. `TOKENS` keys in `lib/contrast.ts` match the CSS custom property names in `globals.css`.
+**Type consistency** — checked across tasks: `Dish`/`Category`/`formatPrice` (2→7→8→9); `useFavorites` returning `{favorites, isFavorite, toggle}` (7→9; `ready` removed at Task 7 review); `Theme`/`THEME_KEY` (4→4); `SITE` shape (2→6→14); `validateReservation`/`validateContact` (12→14); `GALLERY` (13→13). `FAVORITES_KEY` is exported from `lib/favorites.ts` and imported by its test — consistent. `TOKENS` keys in `lib/contrast.ts` match the CSS custom property names in `globals.css`.
 
 One inconsistency found and fixed: Task 5's `StatBlock` typed `icon` as `keyof typeof ICONS`, but `lib/data/stats.ts` (Task 2) declares `icon` as a bare string via `as const`. The `as const` makes each literal narrow, so this type-checks — but About needs a `leaf` variant, so `leaf` is included in the Task 5 `ICONS` map even though `STATS` doesn't use it.

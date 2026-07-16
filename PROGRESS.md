@@ -34,6 +34,8 @@ Every intentional difference from an approved screenshot. See spec §3.
 | Home | Preview: Lamb Chops $36 | $36 | $32 | Menu page + prompt say $32. |
 | Home | Preview: Tiramisu $12 | $12 | Classic Tiramisu $11 | Menu page + prompt say $11. |
 | Home | Preview: Seafood Risotto $30 | Present | **Removed** → Wild Mushroom Soup $11 | No canonical entry. Substitution is a judgment call (spec §3.2). |
+| Home | Testimonial carousel | 3 dots, 1 legible quote | 3 dots, 3 testimonials | Reference implies a 3-item carousel via its dot count but only ships copy for one. Two more (Daniel Cho, Emily Carter) authored in the same voice and added to `lib/data/testimonials.ts` so the carousel isn't stuck cycling through duplicates of itself. |
+| Home | Hero scrim opacity | `from-bg via-bg/80 to-transparent` (spec) | `from-bg via-bg/95 to-transparent` | At /80, the weakest text stop fails AA in light mode against a near-black photo extreme (text-muted 3.62:1, needs 4.5; accent-text 2.95:1, needs 3:1 even as large text) *and* in dark mode against a near-white photo extreme (text-muted 4.34:1, needs 4.5) — a dark scrim isn't automatically safe just because it's dark; it still has to clear the bright end of the photo. /95 clears AA at both photo extremes in both themes with margin. See task-8-report.md for the full composite() workup. |
 
 ## Open questions
 
