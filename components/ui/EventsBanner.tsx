@@ -36,7 +36,21 @@ function ClinkingGlasses(props: React.SVGProps<SVGSVGElement>) {
   );
 }
 
-export function EventsBanner() {
+type Props = {
+  eyebrow: string;
+  heading: string;
+  body: string;
+  ctaLabel: string;
+  ctaHref: string;
+  image: { src: string; alt: string };
+};
+
+// Generalized (Task 14) from components/reservations/EventsBanner.tsx, which
+// hardcoded Reservations' own copy/image. This is layout reuse, not content
+// canonicalization — every call site supplies its own copy, so props (not a
+// shared data source) are the correct shape here. Reservations repoints to
+// this file with its original copy unchanged; Contact uses it with its own.
+export function EventsBanner({ eyebrow, heading, body, ctaLabel, ctaHref, image }: Props) {
   return (
     <section className="mx-auto max-w-[1200px] px-6 py-10 lg:py-14">
       <div
@@ -45,8 +59,8 @@ export function EventsBanner() {
       >
         <div className="relative aspect-[4/3] overflow-hidden rounded-card lg:aspect-square lg:h-[180px] lg:w-[220px]">
           <Image
-            src="/images/scenes/plating-closeup.jpg"
-            alt="An elegantly plated dish, ready for a special celebration"
+            src={image.src}
+            alt={image.alt}
             fill
             sizes="(min-width: 1024px) 220px, 100vw"
             className="object-cover"
@@ -54,16 +68,13 @@ export function EventsBanner() {
         </div>
 
         <div>
-          <Eyebrow dashes="left">CELEBRATING SOMETHING SPECIAL?</Eyebrow>
+          <Eyebrow dashes="left">{eyebrow}</Eyebrow>
           <h2 className="mt-4 font-[family-name:var(--font-playfair)] text-3xl leading-[1.15] text-primary sm:text-4xl">
-            Make It Even More Memorable
+            {heading}
           </h2>
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted">
-            From intimate celebrations to grand gatherings, we offer customized experiences to make your
-            special moments truly unforgettable.
-          </p>
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted">{body}</p>
           <div className="mt-6">
-            <Button variant="secondary" href="/contact">CONTACT US FOR SPECIAL EVENTS</Button>
+            <Button variant="secondary" href={ctaHref}>{ctaLabel}</Button>
           </div>
         </div>
 
