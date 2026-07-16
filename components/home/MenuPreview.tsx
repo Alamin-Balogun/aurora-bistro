@@ -5,18 +5,19 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { Button } from '@/components/ui/Button';
 import { DishCard } from '@/components/ui/DishCard';
-import { dishById, PREVIEW_IDS, type Category, type Dish } from '@/lib/data/menu';
+import { dishById, PREVIEW_IDS, CATEGORY_ORDER, CATEGORY_LABELS, type Category, type Dish } from '@/lib/data/menu';
 
 const dishes = PREVIEW_IDS.map(dishById).filter((d): d is Dish => Boolean(d));
 
 type FilterKey = Category | 'all';
 
+// Derived from the canonical CATEGORY_ORDER/CATEGORY_LABELS map in
+// lib/data/menu.ts, not a third hardcoded copy of "Main Courses" etc. The
+// 'all' entry has no canonical counterpart (it's a MenuPreview-only filter
+// state), so it's prepended locally.
 const FILTERS: ReadonlyArray<{ key: FilterKey; label: string }> = [
   { key: 'all', label: 'All' },
-  { key: 'starters', label: 'Starters' },
-  { key: 'mains', label: 'Main Courses' },
-  { key: 'desserts', label: 'Desserts' },
-  { key: 'drinks', label: 'Drinks' },
+  ...CATEGORY_ORDER.map((key) => ({ key, label: CATEGORY_LABELS[key] })),
 ];
 
 // Filtering only ever operates on the 5 PREVIEW_IDS dishes (per the brief),

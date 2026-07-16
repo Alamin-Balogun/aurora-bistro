@@ -66,6 +66,18 @@ export const MENU: Dish[] = [
     image: '/images/dishes/sparkling-water.jpg' },
 ];
 
+/** Canonical category order + display labels — single source of truth. Menu
+ * page and Home's MenuPreview both derive from this instead of keeping their
+ * own copies of "Main Courses" etc. */
+export const CATEGORY_ORDER: readonly Category[] = ['starters', 'mains', 'desserts', 'drinks'];
+
+export const CATEGORY_LABELS: Record<Category, string> = {
+  starters: 'Starters',
+  mains: 'Main Courses',
+  desserts: 'Desserts',
+  drinks: 'Drinks',
+};
+
 export function dishesByCategory(category: Category): Dish[] {
   return MENU.filter((d) => d.category === category);
 }
