@@ -36,3 +36,40 @@ export function contrastRatio(hex1: string, hex2: string): number {
   const [hi, lo] = l1 > l2 ? [l1, l2] : [l2, l1];
   return (hi + 0.05) / (lo + 0.05);
 }
+
+/**
+ * Flatten a translucent colour over an opaque one, returning the colour the
+ * eye actually sees. Source-over compositing, the same maths the browser does.
+ *
+ * This exists because token-vs-token contrast is not the whole story: any
+ * alpha-suffixed Tailwind background utility means the real background is a
+ * blend of the token and whatever sits behind it. FavoriteHeart's chip floats
+ * over dish photography,
+ * so its contrast has to be checked against the *composited* backdrop, not
+ * against `--bg`. Checking only the token is how a 1.76:1 control shipped.
+ *
+ * `alpha` is 0..1.
+ */
+export function composite(fg: string, bg: string, alpha: number): string {
+  const f = fg.replace('#', '');
+  const b = bg.replace('#', '');
+  const mix = (i: number) => {
+    const fv = parseInt(f.slice(i * 2, i * 2 + 2), 16);
+    const bv = parseInt(b.slice(i * 2, i * 2 + 2), 16);
+    return Math.round(fv * alpha + bv * (1 - alpha))
+      .toString(16)
+      .padStart(2, '0');
+  };
+  return `#${mix(0)}${mix(1)}${mix(2)}`;
+}
+
+/**
+ * Extremes of the moody warm-toned dish photography the chips float over:
+ * near-black shadow, warm near-white highlight (a plate rim). A control
+ * overlaying a photo must hold up against both — the photo is not a token and
+ * cannot be assumed.
+ */
+export const PHOTO_EXTREMES = {
+  shadow: '#141210',
+  highlight: '#EDE6DA',
+} as const;

@@ -4,9 +4,16 @@ import { useCallback, useSyncExternalStore } from 'react';
 
 export const FAVORITES_KEY = 'aurora-favorites';
 
-const EMPTY: string[] = [];
+// `readonly` is load-bearing, not decoration. This array is handed out by
+// reference from both `readFromStorage` and `getServerSnapshot` —
+// useSyncExternalStore demands a stable identity across no-change calls, so
+// every empty result is the *same* array. A consumer mutating what it got back
+// would silently corrupt the module constant for every other consumer. The
+// type stops that at compile time; the freeze stops anything that reaches it
+// through an `any`.
+const EMPTY: readonly string[] = Object.freeze([]);
 
-function readFromStorage(): string[] {
+function readFromStorage(): readonly string[] {
   try {
     const raw = localStorage.getItem(FAVORITES_KEY);
     if (!raw) return EMPTY;
@@ -17,7 +24,7 @@ function readFromStorage(): string[] {
   }
 }
 
-function sameArray(a: string[], b: string[]): boolean {
+function sameArray(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((value, i) => value === b[i]);
 }
 
@@ -27,7 +34,7 @@ function sameArray(a: string[], b: string[]): boolean {
 // calls that saw no change, or it re-renders forever). This keeps the store
 // self-correcting: whatever wrote to localStorage last — this tab's `toggle`,
 // or a test that set it directly — is what the next render sees.
-let cache: string[] = EMPTY;
+let cache: readonly string[] = EMPTY;
 
 type Listener = () => void;
 const listeners = new Set<Listener>();
@@ -37,17 +44,17 @@ function subscribe(listener: Listener): () => void {
   return () => listeners.delete(listener);
 }
 
-function getSnapshot(): string[] {
+function getSnapshot(): readonly string[] {
   const fresh = readFromStorage();
   if (!sameArray(fresh, cache)) cache = fresh;
   return cache;
 }
 
-function getServerSnapshot(): string[] {
+function getServerSnapshot(): readonly string[] {
   return EMPTY;
 }
 
-function write(next: string[]): void {
+function write(next: readonly string[]): void {
   cache = next;
   try {
     localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
@@ -57,27 +64,27 @@ function write(next: string[]): void {
   for (const listener of listeners) listener();
 }
 
-// `ready` is a second, trivial external store whose client snapshot (true)
-// always differs from its server snapshot (false). React hydrates using the
-// server snapshot — so the heart renders unfilled, matching the SSR markup —
-// then, per React's documented useSyncExternalStore hydration behaviour,
-// re-checks the client snapshot right after committing and re-renders if it
-// differs. That gives the exact "flip once mounted" effect `ready` needs
-// without a manual setState-in-effect (see Reveal.tsx for the render-time
-// mismatch this project already shipped once by branching state at render).
-function subscribeReady(): () => void {
-  return () => {};
-}
-function getReadySnapshot(): boolean {
-  return true;
-}
-function getReadyServerSnapshot(): boolean {
-  return false;
-}
-
+// Hydration safety comes from the server/client snapshot split above, and
+// needs no `ready` flag on top of it. React hydrates using `getServerSnapshot`
+// (always EMPTY), so the markup React builds matches the SSR markup exactly —
+// hearts unfilled. React then re-invokes `getSnapshot` in a passive effect
+// after commit and re-renders if it disagrees, which is what fills the saved
+// hearts. (Verified against React 19's mountSyncExternalStore ->
+// updateStoreInstance -> checkIfSnapshotChanged -> forceStoreRerender path,
+// not from memory.)
+//
+// An earlier version added a second store whose only job was to flip false ->
+// true post-hydration. It was redundant: it rode on this exact mechanism, so
+// it could never be more reliable than the mechanism itself, and because its
+// snapshots always disagreed it forced one guaranteed extra re-render per
+// mounted heart — 16 of them on the Menu page — even when nothing was
+// favourited and there was nothing to reveal.
+//
+// Reading localStorage during render instead would be the real mistake: that's
+// the render-time-branch class of bug this project already shipped once in
+// Reveal.tsx.
 export function useFavorites() {
   const favorites = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  const ready = useSyncExternalStore(subscribeReady, getReadySnapshot, getReadyServerSnapshot);
 
   const toggle = useCallback((id: string) => {
     const current = getSnapshot();
@@ -87,5 +94,5 @@ export function useFavorites() {
 
   const isFavorite = useCallback((id: string) => favorites.includes(id), [favorites]);
 
-  return { favorites, isFavorite, toggle, ready };
+  return { favorites, isFavorite, toggle };
 }
