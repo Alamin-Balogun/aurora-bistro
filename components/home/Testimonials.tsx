@@ -45,7 +45,7 @@ export function Testimonials() {
           </div>
           <div>
             <p className="font-medium text-primary">{testimonial.name}</p>
-            <div className="mt-1 flex items-center gap-0.5" aria-label={`${testimonial.stars} out of 5 stars`}>
+            <div className="mt-1 flex items-center gap-0.5" role="img" aria-label={`${testimonial.stars} out of 5 stars`}>
               {Array.from({ length: testimonial.stars }).map((_, i) => (
                 <Star key={i} className="h-3.5 w-3.5 fill-accent text-accent" aria-hidden />
               ))}

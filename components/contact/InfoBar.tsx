@@ -75,7 +75,8 @@ export function InfoBar() {
           <dl className="mt-2 space-y-1">
             {SITE.hours.map((h, i) => (
               <div key={h.days} className="text-sm text-primary">
-                <span>{HOUR_LABELS[i]}:</span> <span className="text-muted">{withEnDash(h.time)}</span>
+                <dt className="inline">{HOUR_LABELS[i]}:</dt>{' '}
+                <dd className="m-0 inline text-muted">{withEnDash(h.time)}</dd>
               </div>
             ))}
           </dl>
