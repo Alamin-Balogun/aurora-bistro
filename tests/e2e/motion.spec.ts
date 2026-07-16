@@ -138,14 +138,26 @@ test.describe('reduced-motion visitor', () => {
     // opacity:1 before sampling would defeat this assertion entirely: the y
     // tween finishes alongside the fade, settling to y:0 — which serialises as
     // "none" — so every sample would read "none" whether or not the transform
-    // had animated, and the assertion would hold against a Reveal that ignores
-    // reduced motion completely. (Verified: with MotionConfig forced to
-    // reducedMotion="never", the sample-after-opacity ordering still passed.)
+    // had animated. Sampling mid-flight is what gives this teeth against the
+    // no-preference case in the sibling test below.
     const samples = await sampleTransform(page, reveal);
 
-    // The transform is stripped throughout — MotionConfig's reducedMotion
-    // policy snaps positional values instantly rather than tweening them, so
-    // it never leaves "none" for a reduced-motion visitor.
+    // The transform is "none" for the whole entrance. The authoritative
+    // mechanism here is the CSS rule `[data-reveal] { transform: none
+    // !important }` inside the prefers-reduced-motion media query in
+    // globals.css — Playwright's reducedMotion:'reduce' context makes that
+    // query match, and !important beats framer-motion's inline transform.
+    //
+    // It is specifically NOT MotionConfig that carries this. MotionConfig
+    // reducedMotion="user" stops the y value being *tweened*, but it does not
+    // stop `initial={{ y: 16 }}` from applying a static 16px offset — so with
+    // the CSS rule removed this assertion FAILS even while MotionConfig is
+    // untouched (verified by sabotage). The corollary: flipping MotionConfig
+    // to reducedMotion="never" does NOT fail this test, because the CSS rule
+    // still forces none — that flip is not the regression this guards. The
+    // regression this guards is the CSS rule being weakened or deleted, and
+    // the initial-offset snap that Reveal shipped once (see Reveal.tsx history)
+    // coming back for reduced-motion visitors.
     expect(samples.every((t) => t === 'none')).toBe(true);
 
     // The fade itself is preserved for reduced-motion users.
