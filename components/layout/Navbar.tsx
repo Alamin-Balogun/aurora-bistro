@@ -29,7 +29,12 @@ export function Navbar() {
         <nav aria-label="Main" className="flex h-16 items-center justify-between gap-6">
           <Link href="/" aria-label="Aurora Bistro home"><Wordmark /></Link>
 
-          <ul className="hidden items-center gap-8 md:flex">
+          {/* Desktop links appear at lg, not md. At md (768px, iPad portrait)
+              the six links + ThemeToggle + "Book a Table" button overflow the
+              max-w-[1200px] header's content box (~854px needed in ~720px),
+              spilling horizontally. Below lg the hamburger handles navigation
+              instead. */}
+          <ul className="hidden items-center gap-8 lg:flex">
             {SITE.quickLinks.map((l) => {
               const active = pathname === l.href;
               return (
@@ -55,7 +60,7 @@ export function Navbar() {
               Book a Table
             </Link>
             <button type="button" onClick={() => setOpen(true)} aria-label="Open menu"
-              className="text-primary md:hidden">
+              className="text-primary lg:hidden">
               <Menu className="h-6 w-6" aria-hidden />
             </button>
           </div>
