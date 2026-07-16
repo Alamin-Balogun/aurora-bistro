@@ -6,6 +6,7 @@ export const TOKENS = {
     'text-muted': '#A0A0A0',
     'accent-text': '#C8A96A',
     'accent-fill': '#C8A96A',
+    'danger': '#F87171',
   },
   light: {
     'bg': '#FAF7F1',
@@ -14,6 +15,7 @@ export const TOKENS = {
     'text-muted': '#6B6259',
     'accent-text': '#8A6D2F',
     'accent-fill': '#C8A96A',
+    'danger': '#B91C1C',
   },
 } as const satisfies Record<string, Record<string, string>>;
 

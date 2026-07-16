@@ -21,6 +21,11 @@ describe('token contrast meets WCAG AA in both themes', () => {
     ['text-muted', 'surface'],
     ['accent-text', 'bg'],
     ['accent-text', 'surface'],
+    // Form-validation error text (Task 12). Errors render on both the page
+    // (bg) and the form surface, so both must clear AA in both themes — a new
+    // palette token is not proven until the suite says so.
+    ['danger', 'bg'],
+    ['danger', 'surface'],
   ];
 
   for (const theme of ['dark', 'light'] as const) {
