@@ -60,6 +60,23 @@ Every intentional difference from an approved screenshot. See spec §3.
 | Contact | ContactForm Subject options | Reference shows only an empty "Subject" placeholder, no visible option list | Invented 5 reasonable options: General Inquiry, Reservation Question, Private Event, Feedback, Other | No canonical subject list exists anywhere in `lib/data`. A restaurant contact form needs *some* options for the select to be usable; these are a judgment call, easy to swap. |
 | Contact | EventsBanner CTA target | Brief offers either `href="/contact"` or a mailto, "pick one and note it" | `mailto:${SITE.email}` | This section renders on the Contact page itself — an `href="/contact"` link would be a self-referential no-op click. A direct `mailto:` (canonical `SITE.email`, the same address InfoBar/Footer use) gets a visitor with a private-event question one step closer to actually reaching the team. |
 
+## Localization — Nigeria (post-build change, requested)
+
+Re-themed from the reference screenshots' New York framing to Lagos, Nigeria,
+all through the canonical data layer:
+
+- **Currency:** USD → Naira. `formatPrice` now emits `₦` with thousands
+  grouping and no kobo (e.g. `₦36,000`, `From ₦9,000`); the 16 `menu.ts`
+  prices were scaled ×1000 to realistic Lagos fine-dining values.
+- **Address:** 24 Adeola Odeku Street, Victoria Island, Lagos (`SITE.address`).
+- **Phone:** +234 1 460 5000 (`SITE.phone`). **Email:** info@aurorabistro.ng.
+- **MapCard labels:** Chelsea / Union District / Gramercy Park → Ikoyi /
+  Victoria Island / Lekki.
+- Unit tests updated to the new canonical prices/currency; `validateContact`/
+  `validateReservation` unchanged (phone is format-agnostic). "New York
+  Cheesecake" kept — it's a dish style, not a location claim.
+- Green after change: tsc 0 · eslint 0 · vitest 75 · playwright 16.
+
 ## Final-review fixes (Phase 11)
 
 A site-wide sweep (axe-core WCAG 2.1 AA + overflow + broken-image, all 6 routes

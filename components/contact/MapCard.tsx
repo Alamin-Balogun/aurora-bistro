@@ -44,16 +44,16 @@ function CityMap(props: React.SVGProps<SVGSVGElement>) {
       {/* Neighborhood labels — deliberately outside the rotated group so text
           stays upright and legible. */}
       <text x="70" y="120" fill="#FFFFFF" fillOpacity="0.55" fontSize="15" fontWeight="600" letterSpacing="2">
-        CHELSEA
+        IKOYI
       </text>
-      <text x="360" y="330" fill="#FFFFFF" fillOpacity="0.55" fontSize="14" fontWeight="600" letterSpacing="1.5">
-        UNION DISTRICT
+      <text x="330" y="330" fill="#FFFFFF" fillOpacity="0.55" fontSize="14" fontWeight="600" letterSpacing="1.5">
+        VICTORIA ISLAND
       </text>
       {/* Kept above y≈400: the "Visit Us" card overlays roughly the bottom
           third of this SVG (absolute inset-x-6 bottom-6), so a label placed
           any lower is invisible behind an opaque card, not just crowded. */}
       <text x="70" y="380" fill="#FFFFFF" fillOpacity="0.55" fontSize="14" fontWeight="600" letterSpacing="1.5">
-        GRAMERCY PARK
+        LEKKI
       </text>
 
       {/* Pin, centered on the restaurant's approximate position. */}
